@@ -4,7 +4,7 @@
   <name>controller</name>
   <version>0.1.0</version>
   <description>Teleoperasi AUV/ROV: membaca joystick Xbox (package joy) dan mengirim perintah gerak ke /cmd_vel</description>
-  <maintainer email="akmal@example.com">Akmal</maintainer>
+  <maintainer email="akmalfatihf@gmail.com">Akmal</maintainer>
   <license>Apache-2.0</license>
 
   <buildtool_depend>ament_cmake</buildtool_depend>
