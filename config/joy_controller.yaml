@@ -1,0 +1,50 @@
+# Parameter node joy_controller.
+# Indeks axes/buttons mengikuti layout `game_controller_node` (package joy):
+#   axes   : 0 LX, 1 LY, 2 RX, 3 RY, 4 LT, 5 RT
+#   buttons: 0 A, 1 B, 2 X, 3 Y, 4 BACK, 5 GUIDE, 6 START, 7 L-stick, 8 R-stick,
+#            9 LB, 10 RB, 11 D-pad atas, 12 D-pad bawah, 13 D-pad kiri, 14 D-pad kanan
+# Ubah indeks di bawah jika memakai joy_node / controller lain
+# (cek dengan: ros2 topic echo /joy).
+joy_controller:
+  ros__parameters:
+    cmd_vel_topic: /cmd_vel
+    publish_rate: 20.0            # Hz
+    joy_timeout: 0.5              # detik tanpa pesan /joy -> output nol
+    disarm_on_timeout: true       # auto-disarm jika joystick terputus
+    require_neutral_to_arm: true  # arming hanya jika stick di posisi netral
+    deadzone: 0.10
+
+    # Skala keluaran. 1.0 = nilai ternormalisasi [-1, 1].
+    # Ganti ke satuan fisik (m/s, rad/s) jika diperlukan.
+    scale_x: 1.0
+    scale_y: 1.0
+    scale_depth: 1.0
+    scale_yaw: 1.0
+    scale_pitch: 1.0
+    scale_roll: 1.0
+    invert_depth: false           # false: stick kanan ke atas = naik (z positif)
+
+    # Axes
+    axis_x: 1        # stick kiri vertikal   -> surge (maju +)
+    axis_y: 0        # stick kiri horizontal -> sway  (kiri +)
+    axis_depth: 3    # stick kanan vertikal  -> heave/depth (naik +)
+    axis_yaw: 2      # stick kanan horizontal-> yaw (CCW / kiri +)
+
+    # Buttons
+    button_arm: 6            # START
+    button_disarm: 4         # BACK
+    button_mode_manual: 0    # A
+    button_mode_stabilize: 2 # X
+    button_mode_depth_hold: 3 # Y
+    button_gain_down: 9      # LB
+    button_gain_up: 10       # RB
+    button_pitch_up: 11      # D-pad atas
+    button_pitch_down: 12    # D-pad bawah
+    button_roll_left: 13     # D-pad kiri
+    button_roll_right: 14    # D-pad kanan
+
+    # Speed gain (pengali global, diubah dengan LB/RB)
+    gain_initial: 0.5
+    gain_min: 0.1
+    gain_max: 1.0
+    gain_step: 0.1
