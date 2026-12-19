@@ -1,4 +1,13 @@
 build/
 install/
 log/
+logs/
 __pycache__/
+*.pyc
+*.tlog
+*.tlog.raw
+*.BIN
+eeprom.bin
+mav.parm
+mav_*.parm
+GUIDELINE FINAL PROJECT INTERNSHIP BANYUBRAMANTA 2026.pdf

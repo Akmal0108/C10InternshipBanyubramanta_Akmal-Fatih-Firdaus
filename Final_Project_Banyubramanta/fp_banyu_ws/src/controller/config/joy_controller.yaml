@@ -1,0 +1,78 @@
+# Parameter node joy_controller.
+# Indeks axes/buttons mengikuti layout `game_controller_node` (package joy):
+#   axes   : 0 LX, 1 LY, 2 RX, 3 RY, 4 LT, 5 RT
+#   buttons: 0 A, 1 B, 2 X, 3 Y, 4 BACK/SELECT, 5 GUIDE, 6 START, 7 L-stick, 8 R-stick,
+#            9 LB, 10 RB, 11 D-pad atas, 12 D-pad bawah, 13 D-pad kiri, 14 D-pad kanan
+# Ubah indeks di bawah jika memakai joy_node / controller lain
+# (cek dengan: ros2 topic echo /joy).
+joy_controller:
+  ros__parameters:
+    cmd_vel_topic: /cmd_vel
+    lights_topic: /model/vaquita/lights_cmd
+    arm_joint_1_topic: /model/vaquita/arm_joint_1_cmd
+    arm_joint_2_topic: /model/vaquita/arm_joint_2_cmd
+    arm_joint_3_topic: /model/vaquita/servo_cmd
+    arm_extension_topic: /arm_extension
+    gripper_left_topic: /model/vaquita/gripper_left_cmd
+    gripper_right_topic: /model/vaquita/gripper_right_cmd
+    gripper_attach_topic: /model/vaquita/suction_attach
+    gripper_detach_topic: /model/vaquita/suction_detach
+    gripper_state_topic: /gripper_open
+
+    publish_rate: 20.0            # Hz
+    joy_timeout: 0.5              # detik tanpa pesan /joy -> output nol
+    disarm_on_timeout: true       # auto-disarm jika joystick terputus
+    require_neutral_to_arm: true  # arming hanya jika stick di posisi netral
+    deadzone: 0.10
+
+    # Skala keluaran. 1.0 = nilai ternormalisasi [-1, 1].
+    # Ganti ke satuan fisik (m/s, rad/s) jika diperlukan.
+    scale_x: 1.0
+    scale_y: 1.0
+    scale_depth: 1.0
+    scale_yaw: 1.0
+    scale_roll: 1.0
+    invert_depth: false           # false: stick kanan ke atas = naik (z positif)
+
+    # Mekanisme lengan manipulator (D-pad atas: panjangkan, D-pad bawah: lipat)
+    # Capitan selalu dijaga horizontal lurus ke depan (q3 = -(q1 + q2)).
+    arm_initial_extension: 1.0    # 1.0 = memanjang penuh, 0.0 = terlipat penuh
+    arm_speed: 0.8                # kecepatan buka/lipat (fraction per detik)
+    arm_fold_angle_1: 1.25        # sudut maksimum bahu saat terlipat penuh (rad, ~71.6 deg naik ke atas)
+    arm_fold_angle_2: 2.05        # sudut maksimum siku saat terlipat penuh (rad, ~117.5 deg lipat turun ke depan)
+
+    # Lampu depan ROV (kedua lampu Lumen)
+    lights_initial: true
+
+    # Mekanisme gripper (trigger R2 / RT: 1 trigger toggle buka <-> tutup)
+    gripper_initial_open: false       # false = tertutup saat mulai, true = terbuka
+    gripper_open_angle: 0.60          # sudut bukaan masing-masing capit saat terbuka (rad, ~34.4 deg)
+    gripper_trigger_threshold: 0.50   # ambang tekan R2 untuk toggle
+    gripper_trigger_release: 0.20     # ambang lepas R2 (histeresis anti double-trigger)
+
+    # Axes
+    axis_x: 1                 # stick kiri vertikal   -> surge (maju +)
+    axis_y: 0                 # stick kiri horizontal -> sway  (kiri +)
+    axis_depth: 3             # stick kanan vertikal  -> heave/depth (naik +)
+    axis_yaw: 2               # stick kanan horizontal-> yaw (CCW / kiri +)
+    axis_gripper_trigger: 5   # trigger R2 / RT       -> toggle buka <-> tutup gripper
+
+    # Buttons
+    button_arm_toggle: 6       # START  -> toggle ARMED <-> DISARMED
+    button_lights_toggle: 4    # SELECT -> toggle kedua lampu depan ROV ON <-> OFF
+    button_gripper_toggle: -1  # opsional jika controller memetakan R2 sebagai tombol digital
+    button_mode_manual: 0      # A
+    button_mode_stabilize: 2   # X
+    button_mode_depth_hold: 3  # Y
+    button_gain_down: 9        # LB
+    button_gain_up: 10         # RB
+    button_arm_extend: 11      # D-pad atas  (menggantikan pitch depan)  -> panjangkan lengan
+    button_arm_fold: 12        # D-pad bawah (menggantikan pitch belakang) -> lipat lengan
+    button_roll_left: 13       # D-pad kiri
+    button_roll_right: 14      # D-pad kanan
+
+    # Speed gain (pengali global, diubah dengan LB/RB)
+    gain_initial: 0.5
+    gain_min: 0.1
+    gain_max: 1.0
+    gain_step: 0.1

@@ -1,0 +1,121 @@
+<?xml version="1.0"?>
+<sdf version="1.9">
+  <world name="kolam">
+
+    <!-- ── SCENE ─────────────────────────────────────────── -->
+    <scene>
+      <grid>false</grid>
+      <ambient>0.4 0.4 0.4 1.0</ambient>
+      <background>0.0 0.2 0.4 1.0</background>
+      <fog>
+        <type>linear</type>
+        <color>0.0 0.2 0.4 1.0</color>
+        <density>0.1</density>
+        <start>0.1</start>
+        <end>15.0</end>
+      </fog>
+    </scene>
+
+    <!-- ── PHYSICS ───────────────────────────────────────── -->
+    <physics name="fast" type="ignored">
+      <max_step_size>0.001</max_step_size>
+      <real_time_factor>1.0</real_time_factor>
+    </physics>
+
+    <gravity>0 0 -9.81</gravity>
+
+    <!-- ── PLUGINS ───────────────────────────────────────── -->
+    <plugin filename="gz-sim-physics-system"
+      name="gz::sim::systems::Physics" />
+    <plugin filename="gz-sim-user-commands-system"
+      name="gz::sim::systems::UserCommands" />
+    <plugin filename="gz-sim-scene-broadcaster-system"
+      name="gz::sim::systems::SceneBroadcaster" />
+    <plugin filename="gz-sim-sensors-system"
+      name="gz::sim::systems::Sensors">
+      <render_engine>ogre2</render_engine>
+    </plugin>
+    <plugin filename="gz-sim-imu-system"
+      name="gz::sim::systems::Imu" />
+
+    <!--
+      Buoyancy: graded_buoyancy bekerja global untuk semua model non-static.
+      - default_density 1000 kg/m³ = air tawar
+      - above_depth 0.0   = batas permukaan air ada di Z=0.0
+        CATATAN: Permukaan air diset di Z=0 dunia agar ArduPilot SITL dapat membaca 
+                 kedalaman (depth) dengan benar melalui koordinat Z negatif.
+    -->
+    <plugin filename="gz-sim-buoyancy-system"
+      name="gz::sim::systems::Buoyancy">
+      <graded_buoyancy>
+        <default_density>1000</default_density>
+        <density_change>
+          <above_depth>0.0</above_depth>
+          <density>1</density>
+        </density_change>
+      </graded_buoyancy>
+      <enable_added_mass>true</enable_added_mass>  <!-- opsional tapi bagus untuk ROV -->
+    </plugin>
+
+    <!-- ── CAHAYA ─────────────────────────────────────────── -->
+    <light type="directional" name="sun">
+      <cast_shadows>true</cast_shadows>
+      <pose>0 0 10 0 0 0</pose>
+      <diffuse>1 1 1 1</diffuse>
+      <specular>0.5 0.5 0.5 1</specular>
+      <attenuation>
+        <range>1000</range>
+        <constant>0.9</constant>
+        <linear>0.01</linear>
+        <quadratic>0.001</quadratic>
+      </attenuation>
+      <direction>-0.5 0.1 -0.9</direction>
+    </light>
+
+    <!-- 2x Lampu Depan ROV (BlueRobotics Lumen), dikontrol dinamis ON/OFF & 6-DOF pose oleh LumenLightController -->
+    <light type="spot" name="vaquita_lumen_left">
+      <cast_shadows>false</cast_shadows>
+      <visualize>false</visualize>
+      <pose>0.185 0.203 -0.371 0 -1.35 0</pose>
+      <diffuse>0.95 0.98 1.0 1</diffuse>
+      <specular>0.6 0.6 0.6 1</specular>
+      <intensity>4.0</intensity>
+      <attenuation>
+        <range>15.0</range>
+        <constant>0.15</constant>
+        <linear>0.08</linear>
+        <quadratic>0.01</quadratic>
+      </attenuation>
+      <direction>0 0 -1</direction>
+      <spot>
+        <inner_angle>0.45</inner_angle>
+        <outer_angle>1.15</outer_angle>
+        <falloff>0.7</falloff>
+      </spot>
+    </light>
+
+    <light type="spot" name="vaquita_lumen_right">
+      <cast_shadows>false</cast_shadows>
+      <visualize>false</visualize>
+      <pose>0.185 -0.198 -0.379 0 -1.35 0</pose>
+      <diffuse>0.95 0.98 1.0 1</diffuse>
+      <specular>0.6 0.6 0.6 1</specular>
+      <intensity>4.0</intensity>
+      <attenuation>
+        <range>15.0</range>
+        <constant>0.15</constant>
+        <linear>0.08</linear>
+        <quadratic>0.01</quadratic>
+      </attenuation>
+      <direction>0 0 -1</direction>
+      <spot>
+        <inner_angle>0.45</inner_angle>
+        <outer_angle>1.15</outer_angle>
+        <falloff>0.7</falloff>
+      </spot>
+    </light>
+
+    <!-- Model (kolam, AUV, dll) di-spawn lewat launch file -->
+    
+  </world>
+</sdf>

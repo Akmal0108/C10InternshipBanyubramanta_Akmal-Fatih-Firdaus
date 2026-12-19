@@ -1,0 +1,31 @@
+# Parameter tuning ArduSub SITL untuk simulasi ROV Vaquita di kolam KKI (5x5x0.9 m)
+# Muat saat menjalankan SITL:
+#   sim_vehicle.py -v ArduSub -f vectored --model JSON -L RATBeach \
+#     --add-param-file=$HOME/C10InternshipBanyubramanta_Akmal-Fatih-Firdaus/Final_Project_Banyubramanta/fp_banyu_ws/src/banyu_description/config/banyu_ardusub.parm
+
+# Frame 6-thruster vectored
+FRAME_CONFIG     1
+
+# Batas permukaan & hover netral
+SURFACE_DEPTH    -10
+MOT_THST_HOVER   0.50
+
+# Kecepatan & akselerasi vertikal yang halus untuk kolam dangkal 0.9 m
+PILOT_SPEED      80
+PILOT_SPEED_UP   45
+PILOT_SPEED_DN   45
+PILOT_ACCEL_Z    80
+
+# Tuning PID Depth Hold (ALT_HOLD) agar terkunci stabil tanpa osilasi
+PSC_D_POS_P      1.80
+PSC_D_VEL_P      5.00
+PSC_D_ACC_P      0.20
+PSC_D_ACC_I      0.35
+
+# Attitude control
+ATC_ANG_RLL_P    6.00
+ATC_ANG_YAW_P    6.00
+
+# Failsafe simulasi SITL
+FS_EKF_ACTION    0
+FS_CRASH_CHECK   0

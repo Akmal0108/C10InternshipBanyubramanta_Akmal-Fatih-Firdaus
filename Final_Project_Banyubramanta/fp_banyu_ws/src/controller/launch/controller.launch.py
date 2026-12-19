@@ -16,7 +16,7 @@ def generate_launch_description():
         'device_id', default_value='0',
         description='Indeks joystick (cek: ros2 run joy joy_enumerate_devices)')
 
-    # Driver joystick dari package `joy`; layout axes/buttons konsisten untuk Xbox.
+    # Driver joystick dari package `joy`; layout axes/buttons standar SDL2 untuk PS3.
     joy = Node(
         package='joy',
         executable='game_controller_node',

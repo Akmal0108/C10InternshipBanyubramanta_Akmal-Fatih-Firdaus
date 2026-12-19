@@ -1,10 +1,10 @@
 <?xml version="1.0"?>
 <?xml-model href="http://download.ros.org/schema/package_format3.xsd" schematypens="http://www.w3.org/2001/XMLSchema"?>
 <package format="3">
-  <name>controller</name>
+  <name>mavlink_bridge</name>
   <version>0.1.0</version>
-  <description>Teleoperasi AUV/ROV: membaca joystick Xbox (package joy) dan mengirim perintah gerak ke /cmd_vel</description>
-  <maintainer email="akmalfatihf@gmail.com">Akmal</maintainer>
+  <description>Jembatan ROS 2 ke MAVROS/ArduSub: mengonversi /cmd_vel (atau fallback /joy), /armed, dan /control_mode ke RC Override dan service MAVROS.</description>
+  <maintainer email="akmalfatihf@gmail.com">Akmal Fatih Firdaus</maintainer>
   <license>Apache-2.0</license>
 
   <buildtool_depend>ament_cmake</buildtool_depend>
@@ -13,11 +13,14 @@
   <depend>sensor_msgs</depend>
   <depend>geometry_msgs</depend>
   <depend>std_msgs</depend>
+  <depend>mavros_msgs</depend>
 
   <exec_depend>joy</exec_depend>
   <exec_depend>launch</exec_depend>
   <exec_depend>launch_ros</exec_depend>
-  <exec_depend>ament_index_python</exec_depend>
+
+  <test_depend>ament_lint_auto</test_depend>
+  <test_depend>ament_lint_common</test_depend>
 
   <export>
     <build_type>ament_cmake</build_type>

@@ -1,0 +1,41 @@
+<?xml version="1.0"?>
+<sdf version="1.9">
+  <model name="wall_label_D">
+    <static>true</static>
+    <link name="link">
+      <!-- Backing board (deep navy, tipis 8 mm menempel rapat di dinding kolam) -->
+      <visual name="backing">
+        <geometry>
+          <box><size>0.008 0.76 0.76</size></box>
+        </geometry>
+        <material>
+          <ambient>0.05 0.09 0.18 1</ambient>
+          <diffuse>0.06 0.10 0.20 1</diffuse>
+          <specular>0.1 0.1 0.1 1</specular>
+        </material>
+      </visual>
+      <!-- Permukaan depan bertekstur huruf D besar & kontras menghadap ke dalam kolam (+X) -->
+      <visual name="face">
+        <geometry>
+          <mesh>
+            <uri>model://banyu_description/meshes/wall_label_quad.obj</uri>
+          </mesh>
+        </geometry>
+        <material>
+          <ambient>1 1 1 1</ambient>
+          <diffuse>1 1 1 1</diffuse>
+          <specular>0.05 0.05 0.05 1</specular>
+          <emissive>0.55 0.55 0.55 1</emissive>
+          <pbr>
+            <metal>
+              <albedo_map>model://banyu_description/materials/textures/wall_label_D.png</albedo_map>
+              <emissive_map>model://banyu_description/materials/textures/wall_label_D.png</emissive_map>
+              <metalness>0.0</metalness>
+              <roughness>0.85</roughness>
+            </metal>
+          </pbr>
+        </material>
+      </visual>
+    </link>
+  </model>
+</sdf>

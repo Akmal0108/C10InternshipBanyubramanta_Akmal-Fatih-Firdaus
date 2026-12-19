@@ -1,0 +1,301 @@
+<?xml version="1.0"?>
+<robot name="vaquita" xmlns:xacro="http://ros.org/wiki/xacro">
+
+  <link name="base_link">
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry>
+        <mesh filename="package://banyu_description/meshes/rov/rov_manipulator_body.glb"/>
+      </geometry>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0.035" rpy="0 0 0"/>
+      <geometry>
+        <!-- Primitive box dengan volume 0.32 * 0.28 * 0.26 = 0.023296 m^3 (~23.3 kg buoyancy).
+             Dinaikkan sedikit ke Z=+0.035 menyesuaikan blok buoyancy foam di bagian atas frame
+             agar metacentric height (CoB - CoM = 0.08 m) lebih kokoh menahan pitch & roll. -->
+        <box size="0.32 0.28 0.26"/>
+      </geometry>
+    </collision>
+    <inertial>
+      <!-- CoM di Z=-0.045 menyesuaikan dua tabung baterai di bawah (BG = 0.08 m terhadap CoB=+0.035),
+           sekaligus memperkecil lengan momen antara CoM dan bidang dorong thruster horizontal (Z=0).
+           Total buoyancy hull = 23.30 kg, massa base_link = 23.12 kg + sensor/prop ~0.10 kg
+           (6 thruster & 3 link manipulator netral) -> apung positif tipis ~+0.08 kgf
+           (hampir netral agar tenang di MANUAL/STABILIZE dan ringan ditahan di DEPTH_HOLD). -->
+      <mass value="23.12"/>
+      <origin xyz="0 0 -0.045" rpy="0 0 0"/>
+      <inertia ixx="0.18" ixy="0" ixz="0" iyy="0.18" iyz="0" izz="0.22"/>
+    </inertial>
+  </link>
+
+  <!-- Plugin kontrol ON/OFF + pelacakan pose 6-DOF untuk 2 lampu depan Lumen di world.sdf -->
+  <gazebo>
+    <plugin filename="liblumen_light_controller.so"
+            name="banyu_description::LumenLightController">
+      <link_name>base_link</link_name>
+      <topic>/model/vaquita/lights_cmd</topic>
+      <left_light_name>vaquita_lumen_left</left_light_name>
+      <right_light_name>vaquita_lumen_right</right_light_name>
+      <on_intensity>4.0</on_intensity>
+      <initial_state>true</initial_state>
+    </plugin>
+  </gazebo>
+
+  <!-- World pose of the whole vehicle, named, for sim_suction_manager. See the
+       matching comment in payload.sdf for why dynamic_pose/info will not do. -->
+  <gazebo>
+    <plugin filename="gz-sim-pose-publisher-system"
+            name="gz::sim::systems::PosePublisher">
+      <publish_link_pose>false</publish_link_pose>
+      <publish_collision_pose>false</publish_collision_pose>
+      <publish_visual_pose>false</publish_visual_pose>
+      <publish_model_pose>true</publish_model_pose>
+      <publish_nested_model_pose>false</publish_nested_model_pose>
+      <use_pose_vector_msg>true</use_pose_vector_msg>
+      <static_publisher>false</static_publisher>
+      <update_frequency>20</update_frequency>
+    </plugin>
+  </gazebo>
+
+  <gazebo>
+    <plugin filename="gz-sim-hydrodynamics-system" name="gz::sim::systems::Hydrodynamics">
+      <link_name>base_link</link_name>
+      <!-- Linear damping terms. Without them the only drag is quadratic, which
+           at the sub-0.1 m/s speeds this mission works at is effectively zero:
+           the vehicle glides across the pool for minutes after any nudge and
+           every closed loop on top of it rings. Real water damps linearly. -->
+      <xU>-20.0</xU>
+      <yV>-20.0</yV>
+      <zW>-25.0</zW>
+      <kP>-12.0</kP>
+      <mQ>-12.0</mQ>
+      <nR>-5.0</nR>
+      <xUabsU>-50.0</xUabsU>
+      <yVabsV>-50.0</yVabsV>
+      <zWabsW>-50.0</zWabsW>
+      <kPabsP>-50.0</kPabsP>
+      <mQabsQ>-50.0</mQabsQ>
+      <nRabsR>-50.0</nRabsR>
+    </plugin>
+  </gazebo>
+
+
+  <xacro:macro name="thruster_macro" params="thruster_id x y z roll pitch yaw">
+    <!-- Visual 6x BlueRobotics T200 sudah terintegrasi di rov_manipulator_body.glb;
+         link thruster_body menyediakan collision/inertial netral + posisi gaya dorong tepat di pusat T200. -->
+    <link name="thruster_body_${thruster_id}">
+      <collision>
+        <origin xyz="0 0 0" rpy="0 0 0"/>
+        <geometry>
+          <cylinder radius="0.03" length="0.08"/>
+        </geometry>
+      </collision>
+      <inertial>
+        <mass value="0.2262"/>
+        <inertia ixx="0.001" ixy="0" ixz="0" iyy="0.001" iyz="0" izz="0.001"/>
+      </inertial>
+    </link>
+
+    <joint name="joint_thruster_body_${thruster_id}" type="fixed">
+      <parent link="base_link"/>
+      <child link="thruster_body_${thruster_id}"/>
+      <origin xyz="${x} ${y} ${z}" rpy="${roll} ${pitch} ${yaw}"/>
+    </joint>
+
+    <link name="thruster_${thruster_id}">
+      <inertial>
+        <mass value="0.01"/>
+        <inertia ixx="0.00001" ixy="0" ixz="0" iyy="0.00001" iyz="0" izz="0.00001"/>
+      </inertial>
+    </link>
+
+    <joint name="joint_thruster_${thruster_id}" type="continuous">
+      <parent link="thruster_body_${thruster_id}"/>
+      <child link="thruster_${thruster_id}"/>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <axis xyz="0 0 1"/>
+    </joint>
+
+    <gazebo>
+      <plugin filename="gz-sim-thruster-system" name="gz::sim::systems::Thruster">
+        <joint_name>joint_thruster_${thruster_id}</joint_name>
+        <thrust_coefficient>0.02</thrust_coefficient>
+        <fluid_density>1000</fluid_density>
+        <propeller_diameter>0.076</propeller_diameter>
+      </plugin>
+    </gazebo>
+  </xacro:macro>
+
+  <!-- Bidang dorong 4 thruster horizontal (vectored) disejajarkan pada Z=0.000 (sebidang
+       dengan pusat drag hidrodinamika) dan simetris kiri-kanan/depan-belakang agar ROV tidak
+       menunduk saat maju maupun mendongak saat mundur. Visual T200 tetap pada rov_manipulator_body.glb. -->
+  <!-- Thruster 1 (Front Right 45 deg), Thruster 2 (Front Left 45 deg) -->
+  <xacro:thruster_macro thruster_id="1" x="0.128"  y="-0.190" z="0.000" roll="-1.5704" pitch="0.0" yaw="-0.7854" />
+  <xacro:thruster_macro thruster_id="2" x="0.128"  y="0.190"  z="0.000" roll="1.5704"  pitch="0.0" yaw="0.7854" />
+  <!-- Thruster 3 (Rear Right 45 deg), Thruster 4 (Rear Left 45 deg) -->
+  <xacro:thruster_macro thruster_id="3" x="-0.128" y="-0.190" z="0.000" roll="1.5704"  pitch="0.0" yaw="-2.35619" />
+  <xacro:thruster_macro thruster_id="4" x="-0.128" y="0.190"  z="0.000" roll="-1.5704" pitch="0.0" yaw="2.35619" />
+  <!-- Thruster 5 (Vertical Right), Thruster 6 (Vertical Left) simetris di X=0 agar heave tidak memicu pitch -->
+  <xacro:thruster_macro thruster_id="5" x="0.000"  y="-0.204" z="0.062" roll="0.0" pitch="0.0" yaw="-1.5704" />
+  <xacro:thruster_macro thruster_id="6" x="0.000"  y="0.204"  z="0.062" roll="0.0" pitch="0.0" yaw="1.5704" />
+
+  <!--               IMU SENSOR SETTINGS              -->
+  <link name="imu_link">
+    <inertial>
+      <mass value="0.01"/>
+      <inertia ixx="0.0001" ixy="0" ixz="0" iyy="0.0001" iyz="0" izz="0.0001"/>
+    </inertial>
+  </link>
+
+  <joint name="imu_joint" type="fixed">
+    <parent link="base_link"/>
+    <child link="imu_link"/>
+    <origin xyz="0 0 0" rpy="0 0 0"/>
+  </joint>
+
+  <gazebo reference="imu_link">
+    <sensor name="imu_sensor" type="imu">
+      <pose>0 0 0 3.141593 0 0</pose>
+      <always_on>1</always_on>
+      <update_rate>250</update_rate>
+      <visualize>true</visualize>
+    </sensor>
+  </gazebo>
+
+  <!--              CAMERA SENSOR SETTINGS (FRONT)            -->
+  <!-- Kamera depan dipasang di bagian depan ROV (dome berakhir di X=0.216 m).
+       Visual housing & lensa ditempatkan sedikit di belakang titik optik (x<0)
+       agar tampak jelas di model 3D namun tidak menghalangi pandangan sensor. -->
+  <link name="camera_front">
+    <visual name="camera_front_housing">
+      <origin xyz="-0.022 0 0" rpy="0 1.5708 0"/>
+      <geometry>
+        <cylinder radius="0.016" length="0.030"/>
+      </geometry>
+      <material name="cam_black"><color rgba="0.10 0.12 0.15 1.0"/></material>
+    </visual>
+    <visual name="camera_front_lens">
+      <origin xyz="-0.005 0 0" rpy="0 1.5708 0"/>
+      <geometry>
+        <cylinder radius="0.012" length="0.005"/>
+      </geometry>
+      <material name="cam_lens"><color rgba="0.15 0.65 0.95 1.0"/></material>
+    </visual>
+    <inertial>
+      <mass value="0.01"/>
+      <inertia ixx="0.0001" ixy="0" ixz="0" iyy="0.0001" iyz="0" izz="0.0001"/>
+    </inertial>
+  </link>
+
+  <joint name="camera_joint_front" type="fixed">
+    <parent link="base_link"/>
+    <child link="camera_front"/>
+    <!-- Ditundukkan 30 derajat (0.5236 rad) dari garis horizontal agar QR pada payload tertangkap jelas -->
+    <origin xyz="0.228 0.0 0.007" rpy="0 0.5236 0"/>
+  </joint>
+
+  <gazebo reference="camera_front">
+    <sensor name="camera_front_sensor" type="camera">
+      <pose>0 0 0 0 0 0</pose>
+      <camera>
+        <horizontal_fov>1.047</horizontal_fov>
+        <image>
+          <width>960</width>
+          <height>720</height>
+        </image>
+        <clip>
+          <near>0.03</near>
+          <far>20.0</far>
+        </clip>
+      </camera>
+      <always_on>1</always_on>
+      <update_rate>15</update_rate>
+      <visualize>false</visualize>
+      <topic>camera_front/image_raw</topic>
+    </sensor>
+  </gazebo>
+
+  <!--                 ARDUPILOT PLUGIN               -->
+  <gazebo>
+    <plugin filename="ArduPilotPlugin" name="ArduPilotPlugin">
+      <fdm_addr>127.0.0.1</fdm_addr>
+      <fdm_port_in>9002</fdm_port_in>
+      <fdm_port_out>9003</fdm_port_out>
+      <!-- Transformations for ROV/Submarine (Gazebo X-Forward, Y-Left, Z-Up -> NED) -->
+      <modelXYZToAirplaneXForwardZDown>0 0 0 3.141593 0 0</modelXYZToAirplaneXForwardZDown>
+      <gazeboXYZToNED>0 0 0 3.141593 0 0</gazeboXYZToNED>
+      <!-- Ensure the model name matches your spawn name -->
+      <imuName>imu_sensor</imuName>
+      <connectionTimeoutMaxCount>5</connectionTimeoutMaxCount>
+      <!-- <lock_step>1</lock_step> -->
+
+      <!-- Channel 0 -> Thruster 1 (Front Right) -->
+      <control channel="0">
+        <type>COMMAND</type>
+        <jointName>joint_thruster_1</jointName>
+        <cmd_topic>/model/vaquita/joint/joint_thruster_1/cmd_thrust</cmd_topic>
+        <offset>-0.5</offset>
+        <multiplier>-30</multiplier>
+      </control>
+      <!-- Channel 1 -> Thruster 2 (Front Left) -->
+      <control channel="1">
+        <type>COMMAND</type>
+        <jointName>joint_thruster_2</jointName>
+        <cmd_topic>/model/vaquita/joint/joint_thruster_2/cmd_thrust</cmd_topic>
+        <offset>-0.5</offset>
+        <multiplier>-30</multiplier>
+      </control>
+      <!-- Channel 2 -> Thruster 3 (Rear Right) -->
+      <control channel="2">
+        <type>COMMAND</type>
+        <jointName>joint_thruster_3</jointName>
+        <cmd_topic>/model/vaquita/joint/joint_thruster_3/cmd_thrust</cmd_topic>
+        <offset>-0.5</offset>
+        <multiplier>-30</multiplier>
+      </control>
+      <!-- Channel 3 -> Thruster 4 (Rear Left) -->
+      <control channel="3">
+        <type>COMMAND</type>
+        <jointName>joint_thruster_4</jointName>
+        <cmd_topic>/model/vaquita/joint/joint_thruster_4/cmd_thrust</cmd_topic>
+        <offset>-0.5</offset>
+        <multiplier>-30</multiplier>
+      </control>
+      <!-- Channel 4 -> Motor 5 (Vertical Right) -> Thruster 5 -->
+      <control channel="4">
+        <type>COMMAND</type>
+        <jointName>joint_thruster_5</jointName>
+        <cmd_topic>/model/vaquita/joint/joint_thruster_5/cmd_thrust</cmd_topic>
+        <offset>-0.5</offset>
+        <multiplier>-30</multiplier>
+      </control>
+      <!-- Channel 5 -> Motor 6 (Vertical Left) -> Thruster 6 -->
+      <control channel="5">
+        <type>COMMAND</type>
+        <jointName>joint_thruster_6</jointName>
+        <cmd_topic>/model/vaquita/joint/joint_thruster_6/cmd_thrust</cmd_topic>
+        <offset>-0.5</offset>
+        <multiplier>-30</multiplier>
+      </control>
+      <!-- Channel 8 -> Gripper (RC 9 in MAVROS) (DISABLED SEMENTARA)
+      <control channel="8">
+        <type>COMMAND</type>
+        <jointName>servo_joint</jointName>
+        <cmd_topic>/model/vaquita/servo_cmd</cmd_topic>
+        <offset>-0.5</offset>
+        <multiplier>3.14</multiplier>
+      </control>
+      -->
+    </plugin>
+  </gazebo>
+
+  <!-- 3-DOF Manipulator Arm + Mechanical Geared Gripper + Kamera Atas Gripper -->
+  <xacro:include filename="manipulator.xacro" />
+
+  <xacro:rov_manipulator parent="base_link">
+    <!-- Posisi pivot shoulder servo (JRRacjing Z250 Servo 1) sesuai CAD baru -->
+    <origin xyz="0.180 -0.006 -0.153" rpy="0 0 0"/>
+  </xacro:rov_manipulator>
+
+</robot>

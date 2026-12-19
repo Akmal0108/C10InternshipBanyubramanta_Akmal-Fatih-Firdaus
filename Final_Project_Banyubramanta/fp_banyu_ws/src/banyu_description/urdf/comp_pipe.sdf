@@ -1,0 +1,187 @@
+<?xml version="1.0"?>
+<sdf version="1.9">
+  <!--
+    Pipa kait KKI (diameter luar 22 mm / radius 0.011 m).
+    Visual tetap memakai mesh CAD comp_pipe.stl, sedangkan collision memakai
+    rangkaian primitif kapsul analitik agar:
+      1. Tidak terjadi convex-hull bloating yang menyumbat celah kait J-hook.
+      2. Kontak dengan lubang 30x30 mm pada payload mulus (clearance 8 mm),
+         tanpa getaran trimesh, dan ujung kait melengkung menahan payload
+         secara fisik agar tidak merosot keluar.
+      3. Bebas warning SDF auto-inertia maupun buoyancy mesh.
+  -->
+  <model name="comp_pipe">
+    <static>true</static>
+    <link name="body">
+      <inertial>
+        <pose>0.01 0 0.275 0 0 0</pose>
+        <mass>1.2</mass>
+        <inertia>
+          <ixx>0.032</ixx>
+          <iyy>0.032</iyy>
+          <izz>0.002</izz>
+          <ixy>0.0</ixy>
+          <ixz>0.0</ixz>
+          <iyz>0.0</iyz>
+        </inertia>
+      </inertial>
+
+      <!-- Lengan atas penahan di bibir dinding kolam -->
+      <collision name="top_arm">
+        <pose>-0.0670 0 0.5500 0 1.5708 0</pose>
+        <geometry>
+          <capsule>
+            <radius>0.0110</radius>
+            <length>0.0840</length>
+          </capsule>
+        </geometry>
+        <surface>
+          <friction>
+            <ode><mu>0.45</mu><mu2>0.45</mu2></ode>
+          </friction>
+          <bounce><restitution_coefficient>0.0</restitution_coefficient></bounce>
+          <contact>
+            <ode><kp>100000.0</kp><kd>50.0</kd><max_vel>0.5</max_vel><min_depth>0.0005</min_depth></ode>
+          </contact>
+        </surface>
+      </collision>
+
+      <!-- Belokan atas -->
+      <collision name="top_elbow">
+        <pose>-0.0125 0 0.5350 0 2.4469 0</pose>
+        <geometry>
+          <capsule>
+            <radius>0.0110</radius>
+            <length>0.0391</length>
+          </capsule>
+        </geometry>
+        <surface>
+          <friction>
+            <ode><mu>0.45</mu><mu2>0.45</mu2></ode>
+          </friction>
+          <bounce><restitution_coefficient>0.0</restitution_coefficient></bounce>
+          <contact>
+            <ode><kp>100000.0</kp><kd>50.0</kd><max_vel>0.5</max_vel><min_depth>0.0005</min_depth></ode>
+          </contact>
+        </surface>
+      </collision>
+
+      <!-- Tiang vertikal pipa menempel dinding -->
+      <collision name="mast">
+        <pose>0.0000 0 0.2740 0 0 0</pose>
+        <geometry>
+          <capsule>
+            <radius>0.0110</radius>
+            <length>0.4920</length>
+          </capsule>
+        </geometry>
+        <surface>
+          <friction>
+            <ode><mu>0.45</mu><mu2>0.45</mu2></ode>
+          </friction>
+          <bounce><restitution_coefficient>0.0</restitution_coefficient></bounce>
+          <contact>
+            <ode><kp>100000.0</kp><kd>50.0</kd><max_vel>0.5</max_vel><min_depth>0.0005</min_depth></ode>
+          </contact>
+        </surface>
+      </collision>
+
+      <!-- Belokan bawah dari tiang ke palang kait -->
+      <collision name="bottom_elbow">
+        <pose>0.0140 0 0.0140 0 2.3562 0</pose>
+        <geometry>
+          <capsule>
+            <radius>0.0110</radius>
+            <length>0.0396</length>
+          </capsule>
+        </geometry>
+        <surface>
+          <friction>
+            <ode><mu>0.45</mu><mu2>0.45</mu2></ode>
+          </friction>
+          <bounce><restitution_coefficient>0.0</restitution_coefficient></bounce>
+          <contact>
+            <ode><kp>100000.0</kp><kd>50.0</kd><max_vel>0.5</max_vel><min_depth>0.0005</min_depth></ode>
+          </contact>
+        </surface>
+      </collision>
+
+      <!-- Palang kait horizontal utama tempat lubang payload menggantung -->
+      <collision name="hook_bar">
+        <pose>0.0530 0 0.0000 0 1.5708 0</pose>
+        <geometry>
+          <capsule>
+            <radius>0.0110</radius>
+            <length>0.0500</length>
+          </capsule>
+        </geometry>
+        <surface>
+          <friction>
+            <ode><mu>0.45</mu><mu2>0.45</mu2></ode>
+          </friction>
+          <bounce><restitution_coefficient>0.0</restitution_coefficient></bounce>
+          <contact>
+            <ode><kp>100000.0</kp><kd>50.0</kd><max_vel>0.5</max_vel><min_depth>0.0005</min_depth></ode>
+          </contact>
+        </surface>
+      </collision>
+
+      <!-- Lengkungan naik di ujung palang kait -->
+      <collision name="hook_curve">
+        <pose>0.0920 0 0.0060 0 1.1659 0</pose>
+        <geometry>
+          <capsule>
+            <radius>0.0110</radius>
+            <length>0.0305</length>
+          </capsule>
+        </geometry>
+        <surface>
+          <friction>
+            <ode><mu>0.45</mu><mu2>0.45</mu2></ode>
+          </friction>
+          <bounce><restitution_coefficient>0.0</restitution_coefficient></bounce>
+          <contact>
+            <ode><kp>100000.0</kp><kd>50.0</kd><max_vel>0.5</max_vel><min_depth>0.0005</min_depth></ode>
+          </contact>
+        </surface>
+      </collision>
+
+      <!-- Ujung kait melengkung ke atas (stopper penahan payload agar tidak jatuh) -->
+      <collision name="hook_tip">
+        <pose>0.1125 0 0.0260 0 0.4347 0</pose>
+        <geometry>
+          <capsule>
+            <radius>0.0110</radius>
+            <length>0.0309</length>
+          </capsule>
+        </geometry>
+        <surface>
+          <friction>
+            <ode><mu>0.45</mu><mu2>0.45</mu2></ode>
+          </friction>
+          <bounce><restitution_coefficient>0.0</restitution_coefficient></bounce>
+          <contact>
+            <ode><kp>100000.0</kp><kd>50.0</kd><max_vel>0.5</max_vel><min_depth>0.0005</min_depth></ode>
+          </contact>
+        </surface>
+      </collision>
+
+      <visual name="visual">
+        <geometry>
+          <mesh>
+            <uri>model://banyu_description/meshes/comp_pipe.stl</uri>
+            <scale>0.001 0.001 0.001</scale>
+          </mesh>
+        </geometry>
+        <material>
+          <!-- Oranye terang (Safety Orange) agar kontras tajam terhadap dinding putih,
+               papan huruf biru tua/kuning di belakangnya, dan air biru kolam -->
+          <ambient>0.90 0.25 0.02 1.0</ambient>
+          <diffuse>1.00 0.30 0.02 1.0</diffuse>
+          <specular>0.35 0.25 0.20 1.0</specular>
+          <emissive>0.32 0.09 0.00 1.0</emissive>
+        </material>
+      </visual>
+    </link>
+  </model>
+</sdf>
